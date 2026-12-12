@@ -95,7 +95,9 @@ The download clients and the *arr apps mount the whole `DATA_DIR` as `/data`
 (one mount, not one per folder). Linux refuses hardlinks across mount points
 even on the same disk, so with separate `/downloads` and `/tv` mounts Sonarr and
 Radarr silently fall back to copying every import, doubling disk usage. Inside
-the apps, use these paths:
+the apps, use these paths. Because the whole `DATA_DIR` is visible to those
+containers, keep it dedicated to media (e.g. `/mnt/hdd1/media`) — don't point it
+at a disk root that also holds photos or other private data.
 
 | App | Setting | Path |
 |---|---|---|
