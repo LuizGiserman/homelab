@@ -91,6 +91,21 @@ so
 mkdir -p ~/data/movies ~/tv ~/data/downloads ~/data/downloads-incomplete
 ```
 
+The download clients and the *arr apps mount the whole `DATA_DIR` as `/data`
+(one mount, not one per folder). Linux refuses hardlinks across mount points
+even on the same disk, so with separate `/downloads` and `/tv` mounts Sonarr and
+Radarr silently fall back to copying every import, doubling disk usage. Inside
+the apps, use these paths:
+
+| App | Setting | Path |
+|---|---|---|
+| Deluge | Download to / Move completed to | `/data/downloads-incomplete` / `/data/downloads` |
+| SABnzbd | Temporary / Completed download folder | `/data/downloads-incomplete` / `/data/downloads` |
+| Sonarr | Root folder | `/data/tv` |
+| Radarr | Root folder | `/data/movies` |
+
+Keep "Use Hardlinks instead of Copy" enabled in Sonarr/Radarr (Settings → Media Management).
+
 We also need to create paths for the config files of each of our services. I reference this later as `SERVICES_DIR` in the `.env` file and in the `docker-compose.yml`
 
 ```

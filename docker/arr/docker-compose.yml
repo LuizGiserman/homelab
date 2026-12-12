@@ -95,10 +95,7 @@ services:
       - TZ=${TIMEZONE}
     volumes:
       - ${SERVICES_DIR}/sabnzbd:/config
-      - ${DATA_DIR}/downloads-incomplete:/downloads-incomplete #optional
-      - ${DATA_DIR}/downloads:/downloads #optional
-      - ${DATA_DIR}/tv:/tv
-      - ${DATA_DIR}/movies:/movies
+      - ${DATA_DIR}:/data # single mount so hardlinks work between downloads and library
       
     restart: unless-stopped
     labels:
@@ -114,8 +111,7 @@ services:
       - TZ=${TIMEZONE}
     volumes:
       - ${SERVICES_DIR}/deluge:/config
-      - ${DATA_DIR}/downloads-incomplete:/downloads-incomplete
-      - ${DATA_DIR}/downloads:/downloads
+      - ${DATA_DIR}:/data # single mount so hardlinks work between downloads and library
     restart: unless-stopped
     labels:
        - "traefik.enable=false"
@@ -155,8 +151,7 @@ services:
 
     volumes:
       - ${SERVICES_DIR}/radarr:/config
-      - ${DATA_DIR}/downloads:/downloads
-      - ${DATA_DIR}/movies:/movies
+      - ${DATA_DIR}:/data # single mount so hardlinks work between downloads and library
     labels:
       - "traefik.enable=false"
       - "traefik.http.routers.dmc-radarr.rule=Host(`${SUB_DOMAIN_RADARR}.${DOMAIN}`)"
@@ -181,8 +176,7 @@ services:
       - TZ={TIMEZONE}
     volumes:
       - ${SERVICES_DIR}/sonarr:/config
-      - ${DATA_DIR}/downloads:/downloads
-      - ${DATA_DIR}/tv:/tv
+      - ${DATA_DIR}:/data # single mount so hardlinks work between downloads and library
     labels:
       - "traefik.enable=false"
       - "traefik.http.routers.dmc-sonarr.rule=Host(`${SUB_DOMAIN_SONARR}.${DOMAIN}`)"
@@ -243,8 +237,7 @@ services:
       - TZ={TIMEZONE}
     volumes:
       - ${SERVICES_DIR}/config:/config
-      - ${DATA_DIR}/movies:/movies #optional
-      - ${DATA_DIR}/tv:/tv #optional
+      - ${DATA_DIR}:/data # single mount so hardlinks work between downloads and library
     restart: unless-stopped
     labels:
        - "traefik.enable=false"
@@ -288,8 +281,7 @@ services:
       - "11011:11011"
     volumes:
       - /${SERVICES_DIR}/cleanuparr:/config
-      # Mount your downloads directory if needed
-      - ${DATA_DIR}/downloads:/downloads
+      - ${DATA_DIR}:/data # single mount so hardlinks work between downloads and library
     environment:
       - PORT=11011
       - BASE_PATH=
