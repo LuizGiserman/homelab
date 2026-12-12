@@ -1,0 +1,183 @@
+apiVersion: 1
+
+groups:
+  - orgId: 1
+    name: disk-health
+    folder: Homelab
+    interval: 5m
+    rules:
+      - uid: disk-smart-failed
+        title: Disk SMART health FAILED
+        condition: B
+        data:
+          - refId: A
+            relativeTimeRange: {from: 21600, to: 0}
+            datasourceUid: prometheus
+            model:
+              expr: 'min by (disk) (smartctl_device_smart_status)'
+              instant: true
+              refId: A
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: {type: lt, params: [1]}
+              refId: B
+        for: 5m
+        noDataState: OK
+        execErrState: Error
+        labels: {severity: critical}
+        annotations:
+          summary: '{{ $labels.disk }} reports SMART overall health FAILED. Replace the disk now; on hdd1 the RAID1 mirror is the only thing protecting the data.'
+      - uid: disk-sectors-growing
+        title: Disk bad/pending sectors increased
+        condition: B
+        data:
+          - refId: A
+            relativeTimeRange: {from: 21600, to: 0}
+            datasourceUid: prometheus
+            model:
+              expr: 'max by (disk, attribute_name) (delta(smartctl_device_attribute{attribute_value_type="raw",attribute_name=~"Reallocated_Sector_Ct|Current_Pending_Sector|Offline_Uncorrectable|Reallocated_Event_Count"}[6h]))'
+              instant: true
+              refId: A
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: {type: gt, params: [0]}
+              refId: B
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        labels: {severity: warning}
+        annotations:
+          summary: '{{ $labels.disk }}: {{ $labels.attribute_name }} went up in the last 6h. The disk surface is degrading; plan a replacement.'
+      - uid: disk-pending-sectors
+        title: Disk has pending (unreadable) sectors
+        condition: B
+        data:
+          - refId: A
+            relativeTimeRange: {from: 21600, to: 0}
+            datasourceUid: prometheus
+            model:
+              expr: 'max by (disk) (smartctl_device_attribute{attribute_value_type="raw",attribute_name="Current_Pending_Sector"})'
+              instant: true
+              refId: A
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: {type: gt, params: [0]}
+              refId: B
+        for: 1h
+        noDataState: OK
+        execErrState: Error
+        labels: {severity: warning}
+        annotations:
+          summary: '{{ $labels.disk }} has sectors it currently cannot read. If the count does not drop back to 0, replace the disk.'
+      - uid: disk-hot
+        title: Disk temperature high
+        condition: B
+        data:
+          - refId: A
+            relativeTimeRange: {from: 21600, to: 0}
+            datasourceUid: prometheus
+            model:
+              expr: 'max by (disk) (smartctl_device_temperature{temperature_type="current",disk=~"hdd.*"})'
+              instant: true
+              refId: A
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: {type: gt, params: [55]}
+              refId: B
+        for: 15m
+        noDataState: OK
+        execErrState: Error
+        labels: {severity: warning}
+        annotations:
+          summary: '{{ $labels.disk }} has been above 55 °C for 15 minutes. Check the enclosure fan and airflow.'
+      - uid: ssd-hot
+        title: System SSD temperature high
+        condition: B
+        data:
+          - refId: A
+            relativeTimeRange: {from: 21600, to: 0}
+            datasourceUid: prometheus
+            model:
+              expr: 'max by (disk) (smartctl_device_temperature{temperature_type="current",disk=~"system SSD.*"})'
+              instant: true
+              refId: A
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: {type: gt, params: [70]}
+              refId: B
+        for: 15m
+        noDataState: OK
+        execErrState: Error
+        labels: {severity: warning}
+        annotations:
+          summary: '{{ $labels.disk }} has been above 70 °C for 15 minutes.'
+      - uid: disk-missing
+        title: Disk stopped reporting SMART data
+        condition: B
+        data:
+          - refId: A
+            relativeTimeRange: {from: 21600, to: 0}
+            datasourceUid: prometheus
+            model:
+              expr: 'count(smartctl_device_smart_status) or vector(0)'
+              instant: true
+              refId: A
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: {type: lt, params: [3]}
+              refId: B
+        for: 15m
+        noDataState: Alerting
+        execErrState: Error
+        labels: {severity: critical}
+        annotations:
+          summary: 'Fewer than 3 disks are reporting SMART data. The TerraMaster may be disconnected or powered off, a disk may have dropped out of the RAID bridge, or smartctl-exporter is down.'
+      - uid: ssd-worn
+        title: System SSD wear or critical warning
+        condition: B
+        data:
+          - refId: A
+            relativeTimeRange: {from: 21600, to: 0}
+            datasourceUid: prometheus
+            model:
+              expr: 'max by (disk) (smartctl_device_critical_warning) > 0 or max by (disk) (smartctl_device_percentage_used) > 90'
+              instant: true
+              refId: A
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: {type: gt, params: [0]}
+              refId: B
+        for: 5m
+        noDataState: OK
+        execErrState: Error
+        labels: {severity: warning}
+        annotations:
+          summary: '{{ $labels.disk }} reports a critical warning or is past 90% of its rated endurance.'

@@ -1,0 +1,21 @@
+apiVersion: 1
+
+# Address comes from GRAFANA_ALERT_EMAIL in monitoring/.env (not in git).
+# Mail is sent through the SMTP server configured by the GF_SMTP_* variables.
+contactPoints:
+  - orgId: 1
+    name: email
+    receivers:
+      - uid: homelab-email
+        type: email
+        settings:
+          addresses: ${GRAFANA_ALERT_EMAIL}
+          singleEmail: true
+
+policies:
+  - orgId: 1
+    receiver: email
+    group_by: ['grafana_folder', 'alertname']
+    group_wait: 1m
+    group_interval: 10m
+    repeat_interval: 24h
