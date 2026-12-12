@@ -1,3 +1,18 @@
+# Download clients and *arr apps see DATA_DIR as one /data mount so imports can
+# hardlink (link(2) fails across separate bind mounts, even on the same disk).
+# The legacy paths their configs/databases already store (/downloads, /tv, ...)
+# are kept working as symlinks into /data, created before the image's /init.
+x-data-compat-entrypoint: &data-compat-entrypoint
+  - /bin/sh
+  - -c
+  - |
+    for d in downloads downloads-incomplete tv movies; do
+      [ -L /$$d ] || [ ! -e /$$d ] || rmdir /$$d
+      ln -sfn /data/$$d /$$d
+    done
+    exec "$$@"
+  - --
+
 networks:
   global:
     external: true
@@ -88,6 +103,8 @@ services:
   sabnzbd:
     image: lscr.io/linuxserver/sabnzbd:latest
     container_name: sabnzbd
+    entrypoint: *data-compat-entrypoint
+    command: ["/init"]
     network_mode: "service:gluetun"
     environment:
       - PUID=${ENV_PUID}
@@ -95,7 +112,7 @@ services:
       - TZ=${TIMEZONE}
     volumes:
       - ${SERVICES_DIR}/sabnzbd:/config
-      - ${DATA_DIR}:/data # single mount so hardlinks work between downloads and library
+      - ${DATA_DIR}:/data
       
     restart: unless-stopped
     labels:
@@ -104,6 +121,8 @@ services:
   deluge:
     image: lscr.io/linuxserver/deluge:latest
     container_name: deluge
+    entrypoint: *data-compat-entrypoint
+    command: ["/init"]
     network_mode: "service:gluetun"
     environment:
       - PUID=${ENV_PUID}
@@ -111,7 +130,7 @@ services:
       - TZ=${TIMEZONE}
     volumes:
       - ${SERVICES_DIR}/deluge:/config
-      - ${DATA_DIR}:/data # single mount so hardlinks work between downloads and library
+      - ${DATA_DIR}:/data
     restart: unless-stopped
     labels:
        - "traefik.enable=false"
@@ -142,6 +161,8 @@ services:
   radarr:
     image: lscr.io/linuxserver/radarr:latest
     container_name: radarr
+    entrypoint: *data-compat-entrypoint
+    command: ["/init"]
     restart: unless-stopped
     network_mode: "service:gluetun"
     environment:
@@ -151,7 +172,7 @@ services:
 
     volumes:
       - ${SERVICES_DIR}/radarr:/config
-      - ${DATA_DIR}:/data # single mount so hardlinks work between downloads and library
+      - ${DATA_DIR}:/data
     labels:
       - "traefik.enable=false"
       - "traefik.http.routers.dmc-radarr.rule=Host(`${SUB_DOMAIN_RADARR}.${DOMAIN}`)"
@@ -166,6 +187,8 @@ services:
   sonarr:
     image: lscr.io/linuxserver/sonarr:latest
     container_name: sonarr
+    entrypoint: *data-compat-entrypoint
+    command: ["/init"]
     restart: unless-stopped
     #security_opt: # Required for Docker versions below 20.10.10, update Docker for long term solution. Source: https://docs.linuxserver.io/faq#jammy
     #  - seccomp=unconfined
@@ -176,7 +199,7 @@ services:
       - TZ={TIMEZONE}
     volumes:
       - ${SERVICES_DIR}/sonarr:/config
-      - ${DATA_DIR}:/data # single mount so hardlinks work between downloads and library
+      - ${DATA_DIR}:/data
     labels:
       - "traefik.enable=false"
       - "traefik.http.routers.dmc-sonarr.rule=Host(`${SUB_DOMAIN_SONARR}.${DOMAIN}`)"
@@ -230,6 +253,8 @@ services:
   bazarr:
     image: lscr.io/linuxserver/bazarr:latest
     container_name: bazarr
+    entrypoint: *data-compat-entrypoint
+    command: ["/init"]
     network_mode: "service:gluetun"
     environment:
       - PUID=${ENV_PUID}
@@ -237,7 +262,7 @@ services:
       - TZ={TIMEZONE}
     volumes:
       - ${SERVICES_DIR}/config:/config
-      - ${DATA_DIR}:/data # single mount so hardlinks work between downloads and library
+      - ${DATA_DIR}:/data
     restart: unless-stopped
     labels:
        - "traefik.enable=false"
@@ -272,6 +297,8 @@ services:
   cleanuparr:
     image: ghcr.io/cleanuparr/cleanuparr:latest
     container_name: cleanuparr
+    entrypoint: *data-compat-entrypoint
+    command: ["/entrypoint.sh", "./Cleanuparr"]
     restart: unless-stopped
     networks:
       - global
@@ -281,7 +308,7 @@ services:
       - "11011:11011"
     volumes:
       - /${SERVICES_DIR}/cleanuparr:/config
-      - ${DATA_DIR}:/data # single mount so hardlinks work between downloads and library
+      - ${DATA_DIR}:/data
     environment:
       - PORT=11011
       - BASE_PATH=
