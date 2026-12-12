@@ -91,6 +91,27 @@ so
 mkdir -p ~/data/movies ~/tv ~/data/downloads ~/data/downloads-incomplete
 ```
 
+`DATA_DIR` (in `arr/.env`) points at a folder that holds only media, e.g.
+`DATA_DIR=/mnt/hdd1/media`. Keep private data (photos, etc.) outside it: the
+whole folder is visible to the containers below.
+
+SABnzbd, Deluge, Sonarr, Radarr, Bazarr and Cleanuparr mount all of `DATA_DIR`
+as a single `/data` volume, so Sonarr/Radarr can hardlink imports from
+`downloads` into `tv`/`movies` instead of copying them (hardlinks only work
+within one mount). Their entrypoint (`x-data-compat-entrypoint` in the compose
+file) also creates `/downloads`, `/downloads-incomplete`, `/tv` and `/movies` as
+symlinks into `/data`, so either form of path works inside the apps.
+Jellyfin mounts only `${DATA_DIR}/tv` and `${DATA_DIR}/movies`.
+
+| App | Setting | Path |
+|---|---|---|
+| Deluge | Download to / Move completed to | `/downloads-incomplete` / `/downloads` |
+| SABnzbd | Temporary / Completed download folder | `/downloads-incomplete` / `/downloads` |
+| Sonarr | Root folder | `/tv` |
+| Radarr | Root folder | `/movies` |
+
+Keep "Use Hardlinks instead of Copy" enabled in Sonarr/Radarr (Settings → Media Management).
+
 We also need to create paths for the config files of each of our services. I reference this later as `SERVICES_DIR` in the `.env` file and in the `docker-compose.yml`
 
 ```
