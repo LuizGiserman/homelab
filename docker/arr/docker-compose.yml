@@ -1,7 +1,7 @@
-# Download clients and *arr apps see DATA_DIR as one /data mount so imports can
+# Download clients and *arr apps mount DATA_DIR as one /data volume so imports can
 # hardlink (link(2) fails across separate bind mounts, even on the same disk).
-# The legacy paths their configs/databases already store (/downloads, /tv, ...)
-# are kept working as symlinks into /data, created before the image's /init.
+# /downloads, /downloads-incomplete, /tv and /movies are symlinks into /data,
+# created before handing off to the image's own entrypoint.
 x-data-compat-entrypoint: &data-compat-entrypoint
   - /bin/sh
   - -c

@@ -91,23 +91,24 @@ so
 mkdir -p ~/data/movies ~/tv ~/data/downloads ~/data/downloads-incomplete
 ```
 
-The download clients and the *arr apps mount the whole `DATA_DIR` as `/data`
-(one mount, not one per folder). Linux refuses hardlinks across mount points
-even on the same disk, so with separate `/downloads` and `/tv` mounts Sonarr and
-Radarr silently fall back to copying every import, doubling disk usage. Inside
-the apps, the legacy paths (`/downloads`, `/downloads-incomplete`, `/tv`,
-`/movies`) still work: each container's entrypoint symlinks them into `/data`
-(see `x-data-compat-entrypoint` in the compose file), so existing configs and
-databases need no changes. For new setups prefer the `/data/...` paths below. Because the whole `DATA_DIR` is visible to those
-containers, keep it dedicated to media (e.g. `/mnt/hdd1/media`) — don't point it
-at a disk root that also holds photos or other private data.
+`DATA_DIR` (in `arr/.env`) points at a folder that holds only media, e.g.
+`DATA_DIR=/mnt/hdd1/media`. Keep private data (photos, etc.) outside it: the
+whole folder is visible to the containers below.
+
+SABnzbd, Deluge, Sonarr, Radarr, Bazarr and Cleanuparr mount all of `DATA_DIR`
+as a single `/data` volume, so Sonarr/Radarr can hardlink imports from
+`downloads` into `tv`/`movies` instead of copying them (hardlinks only work
+within one mount). Their entrypoint (`x-data-compat-entrypoint` in the compose
+file) also creates `/downloads`, `/downloads-incomplete`, `/tv` and `/movies` as
+symlinks into `/data`, so either form of path works inside the apps.
+Jellyfin mounts only `${DATA_DIR}/tv` and `${DATA_DIR}/movies`.
 
 | App | Setting | Path |
 |---|---|---|
-| Deluge | Download to / Move completed to | `/data/downloads-incomplete` / `/data/downloads` |
-| SABnzbd | Temporary / Completed download folder | `/data/downloads-incomplete` / `/data/downloads` |
-| Sonarr | Root folder | `/data/tv` |
-| Radarr | Root folder | `/data/movies` |
+| Deluge | Download to / Move completed to | `/downloads-incomplete` / `/downloads` |
+| SABnzbd | Temporary / Completed download folder | `/downloads-incomplete` / `/downloads` |
+| Sonarr | Root folder | `/tv` |
+| Radarr | Root folder | `/movies` |
 
 Keep "Use Hardlinks instead of Copy" enabled in Sonarr/Radarr (Settings → Media Management).
 
