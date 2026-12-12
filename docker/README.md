@@ -382,3 +382,24 @@ addressed via its stable `/dev/disk/by-id/usb-TerraMas_TDAS_*` path. If the
 enclosure or disks are swapped, update the `--smartctl.device` flags in
 `monitoring/docker-compose.yml` (`sudo smartctl --scan-open` and
 `sudo smartctl -i -d usbasm1352r,0 /dev/sda` help find the right values).
+
+### Disk alerts by e-mail
+
+Grafana evaluates the rules in `monitoring/grafana/provisioning/alerting/` every
+5 minutes and e-mails the address in `GRAFANA_ALERT_EMAIL` through Gmail's SMTP
+server. Rules: SMART health FAILED, bad/pending sectors increased, pending
+sectors present, HDD > 55 °C / SSD > 70 °C for 15 min, fewer than 3 disks
+reporting (enclosure disconnected or exporter down), SSD worn out. Firing alerts
+repeat once a day until resolved.
+
+Add to `monitoring/.env`:
+
+```
+GRAFANA_SMTP_USER=you@gmail.com
+GRAFANA_SMTP_PASSWORD=<16-character Gmail App Password>
+GRAFANA_ALERT_EMAIL=you@gmail.com
+```
+
+The App Password requires 2-Step Verification on the Google account
+(Google Account → Security → App passwords). Your normal Gmail password will
+not work. Test delivery from Grafana: Alerting → Contact points → email → Test.
