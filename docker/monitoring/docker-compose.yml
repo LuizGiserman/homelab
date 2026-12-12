@@ -94,6 +94,28 @@ services:
     labels:
       - "traefik.enable=false"
 
+  smartctl-exporter:
+    image: prometheuscommunity/smartctl-exporter:latest
+    container_name: smartctl-exporter
+    restart: unless-stopped
+    # SMART passthrough needs raw read-write access to the block devices
+    privileged: true
+    user: root
+    networks:
+      - local
+    volumes:
+      # stable by-id symlinks, so a USB re-enumeration (sda -> sdb) doesn't break it
+      - /dev/disk:/dev/disk:ro
+    command:
+      # hdd1 is a TerraMaster TDAS (ASMedia ASM1352R USB RAID1 bridge): each
+      # member disk is only reachable through smartctl's usbasm1352r,N passthrough
+      - '--smartctl.device=/dev/disk/by-id/usb-TerraMas_TDAS_WD-WMC1-0:0;usbasm1352r,0'
+      - '--smartctl.device=/dev/disk/by-id/usb-TerraMas_TDAS_WD-WMC1-0:0;usbasm1352r,1'
+      - '--smartctl.device=/dev/nvme0;nvme'
+      - '--smartctl.interval=5m'
+    labels:
+      - "traefik.enable=false"
+
 volumes:
   prometheus_data:
   grafana_data:

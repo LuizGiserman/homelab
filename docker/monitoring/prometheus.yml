@@ -19,3 +19,18 @@ scrape_configs:
     static_configs:
       - targets: ['jellyfin:8096']
     metrics_path: /metrics
+
+  - job_name: 'smartctl'
+    scrape_interval: 60s
+    static_configs:
+      - targets: ['smartctl-exporter:9633']
+    metric_relabel_configs:
+      # friendly per-disk name for dashboards
+      - source_labels: [device]
+        regex: '.*usbasm1352r_(\d+)'
+        target_label: disk
+        replacement: 'hdd1 disk $1'
+      - source_labels: [device]
+        regex: '(nvme\d+)'
+        target_label: disk
+        replacement: 'system SSD ($1)'

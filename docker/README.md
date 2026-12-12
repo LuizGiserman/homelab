@@ -369,3 +369,16 @@ devices to periodically re-authenticate. For actual recurring re-auth of
 connected devices, headscale needs to be configured with OIDC login (e.g.
 via Google, GitHub, or a self-hosted provider like Authentik) and an
 `oidc.expiry` value, instead of (or alongside) preauth keys.
+## Disk health monitoring (SMART)
+
+`monitoring/` runs `smartctl-exporter`, scraped by Prometheus and shown in the
+Grafana dashboard **Homelab / Disk Health** (SMART status, temperature,
+power-on time, reallocated/pending sectors, CRC errors, NVMe wear).
+
+The media disk is a TerraMaster TDAS USB enclosure running hardware RAID1 behind
+an ASMedia ASM1352R bridge, so the host only sees one `/dev/sda`. Each member
+disk is read through smartctl's `usbasm1352r,0` / `usbasm1352r,1` passthrough,
+addressed via its stable `/dev/disk/by-id/usb-TerraMas_TDAS_*` path. If the
+enclosure or disks are swapped, update the `--smartctl.device` flags in
+`monitoring/docker-compose.yml` (`sudo smartctl --scan-open` and
+`sudo smartctl -i -d usbasm1352r,0 /dev/sda` help find the right values).
