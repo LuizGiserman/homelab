@@ -81,6 +81,8 @@ services:
       - SERVER_NAMES=${SERVER_NAMES}
       - API_ENABLE=true
       - API_PORT=8000
+      # Allow inbound peer connections on the AirVPN forwarded port (Deluge listen port)
+      - FIREWALL_VPN_INPUT_PORTS=63040
     volumes:
       - /docker/appdata/gluetun:/config
     ports:
